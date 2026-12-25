@@ -601,7 +601,7 @@ def ocr_palavras_janela(hwnd, inverter=True):
     caixa = (int(wx + rx1 * ww), int(wy + ry1 * wh),
              int(wx + rx2 * ww), int(wy + ry2 * wh))
     imagem = ImageGrab.grab(bbox=caixa, all_screens=True).convert("RGB")
-    imagem = imagem.resize((imagem.width * 6, imagem.height * 6))
+    imagem = imagem.resize((imagem.width * 3, imagem.height * 3))
     if inverter:
         imagem = ImageOps.invert(imagem)
     destino = CAPTURAS / f"janela-{int(time.time() * 1000)}.png"
@@ -615,10 +615,10 @@ def ocr_palavras_janela(hwnd, inverter=True):
         xs = [ponto[0] for ponto in caixa_texto]
         ys = [ponto[1] for ponto in caixa_texto]
         palavras.append({"texto": texto,
-                         "x": rx1 + (min(xs) / 6) / ww,
-                         "y": ry1 + (min(ys) / 6) / wh,
-                         "w": ((max(xs) - min(xs)) / 6) / ww,
-                         "h": ((max(ys) - min(ys)) / 6) / wh})
+                         "x": rx1 + (min(xs) / 3) / ww,
+                         "y": ry1 + (min(ys) / 3) / wh,
+                         "w": ((max(xs) - min(xs)) / 3) / ww,
+                         "h": ((max(ys) - min(ys)) / 3) / wh})
     capturas = sorted(CAPTURAS.glob("janela-*.png"), key=lambda q: q.stat().st_mtime)
     for velha in capturas[:-10]:
         velha.unlink(missing_ok=True)
