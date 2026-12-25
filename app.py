@@ -799,14 +799,18 @@ def ciclo_automatico(trazer_frente=False):
     abas = {}
     mapa = cfg.get("mapa_contas") or {}
     vistos = set()
+    linhas = {}
+    try:
+        linhas = achar_linhas_contas(hwnd)
+    except Exception:
+        linhas = {}
     for posicao in range(1, 5):
         esperado = mapa.get(str(posicao)) or (
             ordem[posicao - 1] if posicao <= len(ordem) else None)
         # troca pela linha da conta na barra lateral e pela aba de cima
-        clicar(wx + 0.060 * ww, wy + (0.215 + (posicao - 1) * 0.040) * wh)
-        time.sleep(0.8)
-        clicar(wx + ABAS_CONTAS[posicao - 1][0] * ww,
-               wy + ABAS_CONTAS[posicao - 1][1] * wh)
+        lx, ly = linhas.get(
+            posicao, (0.060, 0.215 + (posicao - 1) * 0.040))
+        clicar(wx + lx * ww, wy + ly * wh)
         time.sleep(2.5)
         try:
             nick_lido, saldo = ler_nick_e_gemas(hwnd)
