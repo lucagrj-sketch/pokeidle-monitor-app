@@ -718,10 +718,9 @@ def ciclo_automatico(trazer_frente=False):
     except Exception:
         nick_inicial = None
     if nick_inicial not in nicks_conhecidos():
-        # pode estar em outro jogo do deck (Valor Idle): volta pro grupo PokeIdle
-        clicar(wx + 0.047 * ww, wy + 0.199 * wh)   # grupo "Poke Idle World"
-        time.sleep(0.8)
-        clicar(wx + 0.035 * ww, wy + 0.231 * wh)   # Conta 1 na barra lateral
+        # pode estar em outro jogo do deck (Valor Idle): tenta Ctrl+1 e
+        # confere de novo, sem clicar na barra lateral (fecha os grupos)
+        apertar_ctrl_numero(1)
         time.sleep(1.2)
         try:
             nick_inicial, _ = achar_nick_e_gemas(ocr_palavras_janela(hwnd))
