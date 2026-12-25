@@ -28,6 +28,7 @@ import subprocess
 import sys
 import threading
 import urllib.request
+import zipfile
 import time
 import tkinter as tk
 from datetime import datetime, timedelta
@@ -908,6 +909,37 @@ TERRA, FUNDO, PAINEL, PAINEL2 = "#c97a52", "#241423", "#2b1626", "#45273c"
 ROSA, AMARELO, VERDE, TEXTO, SUAVE = "#ff5da2", "#ffd83d", "#7ee787", "#ffffff", "#e8c9d8"
 
 
+def instalar_atualizacao_zip(tag, url, base=None):
+    """Baixa o zip da versão nova e instala numa pasta própria da versão,
+    sem tocar no programa que está rodando. Devolve o caminho do .exe novo.
+    Se qualquer coisa falhar, levanta erro e o programa atual fica intacto."""
+    base = Path(base) if base else Path(
+        os.environ.get("LOCALAPPDATA", Path.home())) / "PokeIdleMonitorApp"
+    destino = base / tag
+    zip_path = DATA_DIR / f"atualizacao-{tag}.zip"
+    pedido = urllib.request.Request(url, headers={"User-Agent": "PokeIdleMonitor"})
+    with urllib.request.urlopen(pedido, timeout=180) as resposta, \
+            open(zip_path, "wb") as arquivo:
+        esperado = int(resposta.headers.get("Content-Length") or 0)
+        shutil.copyfileobj(resposta, arquivo, 1 << 16)
+    if zip_path.stat().st_size < 5_000_000 or (
+            esperado and zip_path.stat().st_size != esperado):
+        zip_path.unlink(missing_ok=True)
+        raise RuntimeError("download incompleto, tente de novo")
+    if destino.exists():
+        shutil.rmtree(destino)
+    destino.mkdir(parents=True)
+    with zipfile.ZipFile(zip_path) as z:
+        if z.testzip() is not None:
+            raise RuntimeError("arquivo de atualização corrompido")
+        z.extractall(destino)
+    zip_path.unlink(missing_ok=True)
+    candidatos = list(destino.rglob("PokeIdleMonitor.exe"))
+    if not candidatos or candidatos[0].stat().st_size < 1_000_000:
+        raise RuntimeError("não achei o programa dentro da atualização")
+    return candidatos[0]
+
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -1526,7 +1558,7 @@ class App(tk.Tk):
                 with urllib.request.urlopen(pedido, timeout=20) as resposta:
                     release = json.load(resposta)
                 asset = next((a for a in release.get("assets", [])
-                              if a["name"] == "PokeIdleMonitor.exe"), None)
+                              if a["name"] == "PokeIdleMonitor.zip"), None)
                 if not asset:
                     ESTADO["aviso"] = "Não achei o programa na última versão do GitHub."
                     return
@@ -1548,55 +1580,39 @@ class App(tk.Tk):
         if not messagebox.askyesno(
                 "Atualização disponível",
                 f"Tem uma versão nova do programa ({tag}).\n\n"
-                "Baixar e atualizar agora? O programa fecha, se substitui "
-                "pela versão nova e abre de novo sozinho. Sua memória, "
+                "Baixar e atualizar agora? A versão nova instala numa pasta "
+                "própria, sem apagar a atual, e abre sozinha. Sua memória, "
                 "horário e contas continuam salvos."):
             return
         ESTADO["status"] = f"baixando atualização {tag}…"
 
         def tarefa():
             try:
-                atual = Path(sys.executable)
-                novo = atual.with_name("PokeIdleMonitor-novo.exe")
-                pedido = urllib.request.Request(url, headers={"User-Agent": "PokeIdleMonitor"})
-                with urllib.request.urlopen(pedido, timeout=120) as resposta, \
-                        open(novo, "wb") as arquivo:
-                    esperado = int(resposta.headers.get("Content-Length") or 0)
-                    while True:
-                        bloco = resposta.read(1 << 16)
-                        if not bloco:
-                            break
-                        arquivo.write(bloco)
-                if novo.stat().st_size < 5_000_000 or (
-                        esperado and novo.stat().st_size != esperado):
-                    novo.unlink(missing_ok=True)
-                    raise RuntimeError("download incompleto, tente de novo")
+                exe_novo = instalar_atualizacao_zip(tag, url)
                 cfg = carregar_config()
                 cfg["versao_instalada"] = tag
                 salvar_config(cfg)
-                bat = DATA_DIR / "atualizar.bat"
-                reserva = atual.with_name("PokeIdleMonitor-anterior.exe")
+                # atalho na área de trabalho apontando pra versão nova
+                atalho = Path.home() / "Desktop" / "PokeIdle Monitor.lnk"
+                subprocess.run(
+                    ["powershell", "-NoProfile", "-Command",
+                     "$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
+                     f"'{atalho}'); $s.TargetPath='{exe_novo}'; "
+                     f"$s.WorkingDirectory='{exe_novo.parent}'; $s.Save()"],
+                    capture_output=True, timeout=30,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                bat = DATA_DIR / "abrir-nova-versao.bat"
                 bat.write_text(
                     "@echo off\r\n"
-                    f'copy /y "{atual}" "{reserva}" >nul\r\n'
-                    "set /a tentativas=0\r\n"
-                    ":trocar\r\n"
                     "timeout /t 2 /nobreak >nul\r\n"
-                    f'move /y "{novo}" "{atual}" >nul 2>&1\r\n'
-                    "if not errorlevel 1 goto abrir\r\n"
-                    "set /a tentativas+=1\r\n"
-                    "if %tentativas% lss 15 goto trocar\r\n"
-                    f'copy /y "{reserva}" "{atual}" >nul\r\n'
-                    ":abrir\r\n"
-                    f'start "" "{atual}"\r\n', encoding="utf-8")
+                    f'start "" "{exe_novo}"\r\n', encoding="utf-8")
                 subprocess.Popen(["cmd", "/c", str(bat)],
                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 self.after(300, self.destroy)
             except Exception as exc:
-                ESTADO["aviso"] = f"Erro ao baixar a atualização: {exc}"
+                ESTADO["aviso"] = (f"Erro ao baixar a atualização: {exc}\n\n"
+                                   "O programa atual continua intacto.")
                 ESTADO["status"] = "erro na atualização"
-
-        threading.Thread(target=tarefa, daemon=True).start()
 
     # ---------- calibração dentro do programa ----------
     def calibrar(self):
