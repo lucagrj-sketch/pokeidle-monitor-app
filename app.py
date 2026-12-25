@@ -687,6 +687,13 @@ def ler_nick_e_gemas(hwnd):
             return nick, saldo
         if nick and melhor[0] is None:
             melhor = (nick, saldo)
+    if melhor[0] and melhor[1] is None:
+        try:
+            gemas = extrair_numero(ocr_regiao_janela(hwnd, REGIAO_GEMAS))
+            if gemas is not None:
+                return melhor[0], gemas
+        except Exception:
+            pass
     if melhor[0] is None:
         try:
             texto = ocr_regiao_janela(hwnd, REGIAO_NICK)
