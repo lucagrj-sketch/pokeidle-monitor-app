@@ -597,6 +597,14 @@ def nick_do_texto(texto):
 _MOTOR_OCR = None
 
 
+def _motor_ocr():
+    global _MOTOR_OCR
+    if _MOTOR_OCR is None:
+        from rapidocr_onnxruntime import RapidOCR
+        _MOTOR_OCR = RapidOCR()
+    return _MOTOR_OCR
+
+
 def ocr_palavras_janela(hwnd, inverter=True):
     """Fotografa o recorte com as abas e o painel esquerdo e lê as palavras
     com o OCR embutido no programa (RapidOCR). Posições normalizadas pela
