@@ -845,9 +845,10 @@ def ciclo_automatico(trazer_frente=False):
             except Exception:
                 pass
             texto = str(saldo) if saldo is not None else ""
-            if saldo is None:  # reserva: região fixa do número das gemas
-                texto = ocr_regiao_janela(hwnd, REGIAO_GEMAS)
-                saldo = extrair_numero(texto)
+            if saldo is None and nick_lido:
+                # painel lido e nenhum número na linha das gemas: é zero
+                saldo = 0
+                texto = "0"
             # a conta é a da posição clicada; o nick lido só confirma
             nick = esperado or nick_lido
             if not nick:
