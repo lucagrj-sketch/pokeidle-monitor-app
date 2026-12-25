@@ -1,0 +1,35 @@
+name: Gerar executável Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar PyInstaller e Pillow
+        run: pip install pyinstaller pillow
+      - name: Gerar ícone
+        run: python make_icon.py
+      - name: Gerar PokeIdleMonitor.exe (arquivo único, sem janela preta)
+        run: >
+          pyinstaller --onefile --windowed --name PokeIdleMonitor
+          --icon icon.ico app.py
+      - name: Publicar o executável como release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "v1.0.${{ github.run_number }}"
+          gh release create $tag dist/PokeIdleMonitor.exe `
+            --title "PokeIdle Monitor $tag" `
+            --notes "Executável único do PokeIdle Monitor (somente leitura). Baixe o PokeIdleMonitor.exe e clique duas vezes."
