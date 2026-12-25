@@ -129,11 +129,12 @@ def init_db():
         # apaga leituras erradas em que o ouro foi lido como gemas
         conn.execute("DELETE FROM leituras WHERE saldo > 10000")
         if not conn.execute(
-                "SELECT 1 FROM meta WHERE chave='recomeco_2026_12_25'").fetchone():
+                "SELECT 1 FROM meta WHERE chave='recomeco2_2026_12_25'").fetchone():
             conn.execute("DELETE FROM saques")
             conn.execute("DELETE FROM transferencias")
             conn.execute("DELETE FROM pendentes")
-            conn.execute("INSERT INTO meta VALUES ('recomeco_2026_12_25','1')")
+            conn.execute("DELETE FROM leituras")
+            conn.execute("INSERT INTO meta VALUES ('recomeco2_2026_12_25','1')")
         if conn.execute("SELECT COUNT(*) FROM contas").fetchone()[0] == 0:
             conn.executemany(
                 "INSERT INTO contas (nick,nivel,outland,pokemon,vip_ate) VALUES (?,?,?,?,?)",
@@ -199,7 +200,7 @@ def media_por_dia(conn, nick):
     base, ultima = rows[0], rows[-1]
     t_base = datetime.fromisoformat(base["ts"])
     dias = (datetime.fromisoformat(ultima["ts"]) - t_base).total_seconds() / 86400
-    if dias < 1 / 24:
+    if dias < 1:
         return None, f"primeira coleta {data_br(base['ts'])} · juntando dados"
     sacado = conn.execute(
         "SELECT COALESCE(SUM(gemas),0) FROM saques WHERE nick=? AND ts>?",
@@ -1086,7 +1087,7 @@ class App(tk.Tk):
         totais = tk.Frame(self.aba_contas, bg=TERRA, padx=10, pady=10)
         totais.pack(fill="x", pady=(8, 6))
         self.refs["totais"] = []
-        for i, rotulo in enumerate(["Saldo nas 4 contas", "Gemas por dia"]):
+        for i, rotulo in enumerate(["Saldo nas 4 contas", "Gemas por dia", "Já sacado"]):
             caixa = tk.Frame(totais, bg=PAINEL, padx=14, pady=7)
             caixa.grid(row=0, column=i, sticky="nsew", padx=5)
             totais.columnconfigure(i, weight=1)
@@ -1272,6 +1273,7 @@ class App(tk.Tk):
              f"{usd((total or 0) * USD_POR_GEMA)} com a taxa"
              + (f" · {r['contas_coletadas']}/4 contas coletadas" if r["contas_coletadas"] < 4 else "")),
             (fmt(taxa), f"{usd((taxa or 0) * USD_POR_GEMA)} por dia" if taxa else "juntando dados"),
+            (usd(r["total_sacado"] * USD_POR_GEMA), f"{fmt(r['total_sacado'])} gemas"),
         ]
         for (valor, detalhe), (v, d) in zip(self.refs["totais"], valores):
             valor.config(text=v)
