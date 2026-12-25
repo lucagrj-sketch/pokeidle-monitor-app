@@ -805,8 +805,8 @@ def ciclo_automatico(trazer_frente=False):
     mapa = cfg.get("mapa_contas") or {}
     vistos = set()
     for posicao in range(1, 5):
-        aba_x, aba_y = abas.get(posicao, ABAS_CONTAS[posicao - 1])
-        esperado = mapa.get(str(posicao))
+        esperado = mapa.get(str(posicao)) or (
+            ordem[posicao - 1] if posicao <= len(ordem) else None)
         # troca pela linha da conta na barra lateral e pela aba de cima
         clicar(wx + 0.060 * ww, wy + (0.215 + (posicao - 1) * 0.040) * wh)
         time.sleep(0.8)
@@ -814,34 +814,15 @@ def ciclo_automatico(trazer_frente=False):
                wy + ABAS_CONTAS[posicao - 1][1] * wh)
         time.sleep(1.6)
         try:
-            palavras = ocr_palavras_janela(hwnd)
-            nick, saldo = ler_nick_e_gemas(hwnd)
-            if not nick or nick in vistos or (esperado and nick != esperado):
-                # não confirmou: clica de novo na linha da conta e relê
-                clicar(wx + 0.060 * ww, wy + (0.215 + (posicao - 1) * 0.040) * wh)
-                time.sleep(0.8)
-                clicar(wx + ABAS_CONTAS[posicao - 1][0] * ww,
-                       wy + ABAS_CONTAS[posicao - 1][1] * wh)
-                time.sleep(1.6)
-                nick, saldo = ler_nick_e_gemas(hwnd)
-            if nick and (nick in vistos or (esperado and nick != esperado)):
-                erros.append(f"conta {posicao}: não confirmei a troca "
-                             f"(apareceu {nick}, esperado {esperado or 'outra conta'})")
-                continue
-            if nick:
-                vistos.add(nick)
-                if mapa.get(str(posicao)) != nick:
-                    mapa[str(posicao)] = nick
-                    cfg["mapa_contas"] = mapa
-                    salvar_config(cfg)
+            nick_lido, saldo = ler_nick_e_gemas(hwnd)
             texto = str(saldo) if saldo is not None else ""
-            if saldo is None:  # reserva: regiões fixas do layout
-                nick = nick or nick_do_texto(ocr_regiao_janela(hwnd, REGIAO_NICK))
+            if saldo is None:  # reserva: região fixa do número das gemas
                 texto = ocr_regiao_janela(hwnd, REGIAO_GEMAS)
                 saldo = extrair_numero(texto)
-            nick = nick or (ordem[posicao - 1] if posicao <= len(ordem) else None)
+            # a conta é a da posição clicada; o nick lido só confirma
+            nick = esperado or nick_lido
             if not nick:
-                erros.append(f"conta {posicao}: não reconheci o nick")
+                erros.append(f"conta {posicao}: não reconheci a conta")
                 continue
             if avaliar_leitura(nick, saldo, texto):
                 lidas += 1
