@@ -800,8 +800,11 @@ def ciclo_automatico(trazer_frente=False):
     for posicao in range(1, 5):
         aba_x, aba_y = abas.get(posicao, ABAS_CONTAS[posicao - 1])
         esperado = mapa.get(str(posicao))
-        # troca clicando na linha da conta na barra lateral do grupo
+        # troca pela linha da conta na barra lateral e pela aba de cima
         clicar(wx + 0.060 * ww, wy + (0.215 + (posicao - 1) * 0.040) * wh)
+        time.sleep(0.8)
+        clicar(wx + ABAS_CONTAS[posicao - 1][0] * ww,
+               wy + ABAS_CONTAS[posicao - 1][1] * wh)
         time.sleep(1.6)
         try:
             palavras = ocr_palavras_janela(hwnd)
@@ -809,6 +812,9 @@ def ciclo_automatico(trazer_frente=False):
             if not nick or nick in vistos or (esperado and nick != esperado):
                 # não confirmou: clica de novo na linha da conta e relê
                 clicar(wx + 0.060 * ww, wy + (0.215 + (posicao - 1) * 0.040) * wh)
+                time.sleep(0.8)
+                clicar(wx + ABAS_CONTAS[posicao - 1][0] * ww,
+                       wy + ABAS_CONTAS[posicao - 1][1] * wh)
                 time.sleep(1.6)
                 nick, saldo = ler_nick_e_gemas(hwnd)
             if nick and (nick in vistos or (esperado and nick != esperado)):
