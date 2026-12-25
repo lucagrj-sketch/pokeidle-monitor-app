@@ -1631,6 +1631,8 @@ class App(tk.Tk):
                                    "O programa atual continua intacto.")
                 ESTADO["status"] = "erro na atualização"
 
+        threading.Thread(target=tarefa, daemon=True).start()
+
     # ---------- calibração dentro do programa ----------
     def calibrar(self):
         if os.name != "nt":
