@@ -20,16 +20,19 @@ jobs:
         run: pip install pyinstaller pillow
       - name: Gerar ícone
         run: python make_icon.py
-      - name: Gerar PokeIdleMonitor.exe (arquivo único, sem janela preta)
+      - name: Gerar PokeIdleMonitor (pasta, sem arquivo único)
         run: >
-          pyinstaller --onefile --windowed --name PokeIdleMonitor
+          pyinstaller --onedir --windowed --name PokeIdleMonitor
           --icon icon.ico app.py
-      - name: Publicar o executável como release
+      - name: Zipar o programa
+        shell: pwsh
+        run: Compress-Archive -Path dist/PokeIdleMonitor -DestinationPath PokeIdleMonitor.zip
+      - name: Publicar o programa como release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
           $tag = "v1.0.${{ github.run_number }}"
-          gh release create $tag dist/PokeIdleMonitor.exe `
+          gh release create $tag PokeIdleMonitor.zip `
             --title "PokeIdle Monitor $tag" `
-            --notes "Executável único do PokeIdle Monitor (somente leitura). Baixe o PokeIdleMonitor.exe e clique duas vezes."
+            --notes "PokeIdle Monitor (somente leitura). Baixe o PokeIdleMonitor.zip, extraia a pasta e abra o PokeIdleMonitor.exe de dentro dela."
