@@ -126,6 +126,8 @@ def init_db():
                 ts TEXT, motivo TEXT, texto_ocr TEXT);
             CREATE TABLE IF NOT EXISTS meta (chave TEXT PRIMARY KEY, valor TEXT);
         """)
+        # apaga leituras erradas em que o ouro foi lido como gemas
+        conn.execute("DELETE FROM leituras WHERE saldo > 20000")
         if conn.execute("SELECT COUNT(*) FROM contas").fetchone()[0] == 0:
             conn.executemany(
                 "INSERT INTO contas (nick,nivel,outland,pokemon,vip_ate) VALUES (?,?,?,?,?)",
@@ -656,8 +658,12 @@ def achar_nick_e_gemas(palavras):
             candidatos.append((palavra["y"], numero, palavra["texto"]))
     if not candidatos:
         return nick, None
-    candidatos.sort()  # ouro em cima, gemas embaixo: vale a linha mais baixa
-    return nick, candidatos[-1][1]
+    # gemas ficam logo abaixo do ouro, a uma distância fixa do nick;
+    # ouro costuma ser número bem maior. Vale o candidato mais perto
+    # dessa posição, preferindo número plausível de gemas.
+    plausiveis = [c for c in candidatos if c[1] <= 20000] or candidatos
+    plausiveis.sort(key=lambda c: abs((c[0] - ancora["y"]) - 0.077))
+    return nick, plausiveis[0][1]
 
 
 
