@@ -822,19 +822,7 @@ def ciclo_automatico(trazer_frente=False):
         time.sleep(2.5)
         try:
             nick_lido, saldo = ler_nick_e_gemas(hwnd)
-            saldo_caixa = None
-            try:
-                saldo_caixa = ler_gemas_caixa(hwnd)
-            except Exception as exc_caixa:
-                saldo_caixa = None
-                try:
-                    with open(DATA_DIR / "leitura.log", "a", encoding="utf-8") as log:
-                        log.write(f"caixa conta {posicao} erro: "
-                                  f"{type(exc_caixa).__name__}: {exc_caixa}\n")
-                except Exception:
-                    pass
-            if saldo_caixa is not None and saldo_caixa <= 10000:
-                saldo = saldo_caixa
+            # caixinha desligada: inventava número na conta zerada
             try:
                 with open(DATA_DIR / "leitura.log", "a", encoding="utf-8") as log:
                     palavras_log = "; ".join(
