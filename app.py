@@ -127,7 +127,7 @@ def init_db():
             CREATE TABLE IF NOT EXISTS meta (chave TEXT PRIMARY KEY, valor TEXT);
         """)
         # apaga leituras erradas em que o ouro foi lido como gemas
-        conn.execute("DELETE FROM leituras WHERE saldo > 20000")
+        conn.execute("DELETE FROM leituras WHERE saldo > 10000")
         if conn.execute("SELECT COUNT(*) FROM contas").fetchone()[0] == 0:
             conn.executemany(
                 "INSERT INTO contas (nick,nivel,outland,pokemon,vip_ate) VALUES (?,?,?,?,?)",
@@ -654,14 +654,14 @@ def achar_nick_e_gemas(palavras):
         if numero is None:
             continue
         if (ancora["x"] - 0.03 <= palavra["x"] <= ancora["x"] + 0.085
-                and ancora["y"] + 0.03 <= palavra["y"] <= ancora["y"] + 0.10):
+                and ancora["y"] + 0.065 <= palavra["y"] <= ancora["y"] + 0.10):
             candidatos.append((palavra["y"], numero, palavra["texto"]))
     if not candidatos:
         return nick, None
     # gemas ficam logo abaixo do ouro, a uma distância fixa do nick;
     # ouro costuma ser número bem maior. Vale o candidato mais perto
     # dessa posição, preferindo número plausível de gemas.
-    plausiveis = [c for c in candidatos if c[1] <= 20000] or candidatos
+    plausiveis = [c for c in candidatos if c[1] <= 10000] or candidatos
     plausiveis.sort(key=lambda c: abs((c[0] - ancora["y"]) - 0.077))
     return nick, plausiveis[0][1]
 
@@ -1219,7 +1219,11 @@ class App(tk.Tk):
             self.baixar_atualizacao(*atualizacao)
         aviso = ESTADO.pop("aviso", None)
         if aviso:
+            self.deiconify()
+            self.lift()
+            self.update_idletasks()
             messagebox.showinfo("PokeIdle Monitor", aviso)
+            self.update_idletasks()
         self.atualizar()
         self.after(2000, self._poll)
 
