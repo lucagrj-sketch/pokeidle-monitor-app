@@ -1537,19 +1537,33 @@ class App(tk.Tk):
                 pedido = urllib.request.Request(url, headers={"User-Agent": "PokeIdleMonitor"})
                 with urllib.request.urlopen(pedido, timeout=120) as resposta, \
                         open(novo, "wb") as arquivo:
+                    esperado = int(resposta.headers.get("Content-Length") or 0)
                     while True:
                         bloco = resposta.read(1 << 16)
                         if not bloco:
                             break
                         arquivo.write(bloco)
+                if novo.stat().st_size < 5_000_000 or (
+                        esperado and novo.stat().st_size != esperado):
+                    novo.unlink(missing_ok=True)
+                    raise RuntimeError("download incompleto, tente de novo")
                 cfg = carregar_config()
                 cfg["versao_instalada"] = tag
                 salvar_config(cfg)
                 bat = DATA_DIR / "atualizar.bat"
+                reserva = atual.with_name("PokeIdleMonitor-anterior.exe")
                 bat.write_text(
                     "@echo off\r\n"
+                    f'copy /y "{atual}" "{reserva}" >nul\r\n'
+                    "set /a tentativas=0\r\n"
+                    ":trocar\r\n"
                     "timeout /t 2 /nobreak >nul\r\n"
-                    f'move /y "{novo}" "{atual}" >nul\r\n'
+                    f'move /y "{novo}" "{atual}" >nul 2>&1\r\n'
+                    "if not errorlevel 1 goto abrir\r\n"
+                    "set /a tentativas+=1\r\n"
+                    "if %tentativas% lss 15 goto trocar\r\n"
+                    f'copy /y "{reserva}" "{atual}" >nul\r\n'
+                    ":abrir\r\n"
                     f'start "" "{atual}"\r\n', encoding="utf-8")
                 subprocess.Popen(["cmd", "/c", str(bat)],
                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
