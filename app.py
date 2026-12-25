@@ -649,7 +649,9 @@ def achar_nick_e_gemas(palavras):
     # gemas ficam logo abaixo do ouro, a uma distância fixa do nick;
     # ouro costuma ser número bem maior. Vale o candidato mais perto
     # dessa posição, preferindo número plausível de gemas.
-    plausiveis = [c for c in candidatos if c[1] <= 10000] or candidatos
+    plausiveis = [c for c in candidatos if c[1] <= 10000]
+    if not plausiveis:
+        return nick, None
     plausiveis.sort(key=lambda c: abs((c[0] - ancora["y"]) - 0.077))
     return nick, plausiveis[0][1]
 
