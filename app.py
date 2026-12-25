@@ -664,8 +664,8 @@ def ler_gemas_caixa(hwnd):
     wx, wy, ww, wh = retangulo_janela(hwnd)
     from PIL import ImageGrab
     import numpy as np
-    caixa = (int(wx + 0.183 * ww), int(wy + 0.252 * wh),
-             int(wx + 0.230 * ww), int(wy + 0.278 * wh))
+    caixa = (int(wx + 0.183 * ww), int(wy + 0.262 * wh),
+             int(wx + 0.230 * ww), int(wy + 0.292 * wh))
     imagem = ImageGrab.grab(bbox=caixa, all_screens=True).convert("RGB")
     imagem = imagem.resize((imagem.width * 6, imagem.height * 6))
     resultado, _ = _motor_ocr().text_rec([np.array(imagem)])
