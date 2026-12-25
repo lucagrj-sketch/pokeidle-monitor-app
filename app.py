@@ -280,7 +280,7 @@ def registrar_leitura(nick, saldo, origem):
 
 # ------------------------------------------------------------------ leitor de tela
 PS_CAPTURAR = r"""
-param([int]$X, [int]$Y, [int]$W, [int]$H, [string]$Path, [int]$Inverter = 1)
+param([int]$X, [int]$Y, [int]$W, [int]$H, [string]$Path, [int]$Inverter = 1, [int]$Ampliar = 2)
 Add-Type -AssemblyName System.Drawing
 Add-Type @"
 using System;
@@ -292,7 +292,7 @@ $bmp = New-Object System.Drawing.Bitmap($W, $H)
 $g = [System.Drawing.Graphics]::FromImage($bmp)
 $g.CopyFromScreen($X, $Y, 0, 0, (New-Object System.Drawing.Size($W, $H)))
 $g.Dispose()
-$ampliado = New-Object System.Drawing.Bitmap(($W * 3), ($H * 3))
+$ampliado = New-Object System.Drawing.Bitmap(($W * $Ampliar), ($H * $Ampliar))
 $g2 = [System.Drawing.Graphics]::FromImage($ampliado)
 $g2.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
 $matriz = New-Object System.Drawing.Imaging.ColorMatrix
@@ -302,7 +302,7 @@ if ($Inverter -eq 1) {
 }
 $atributos = New-Object System.Drawing.Imaging.ImageAttributes
 $atributos.SetColorMatrix($matriz)
-$g2.DrawImage($bmp, (New-Object System.Drawing.Rectangle(0, 0, ($W * 3), ($H * 3))),
+$g2.DrawImage($bmp, (New-Object System.Drawing.Rectangle(0, 0, ($W * $Ampliar), ($H * $Ampliar))),
     0, 0, $W, $H, [System.Drawing.GraphicsUnit]::Pixel, $atributos)
 $g2.Dispose()
 $ampliado.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
@@ -596,7 +596,7 @@ def ocr_palavras_janela(hwnd, inverter=True):
     """OCR rápido só do recorte com as abas e o painel esquerdo (nick e
     gemas), num processo só. Posições normalizadas pela janela inteira."""
     wx, wy, ww, wh = retangulo_janela(hwnd)
-    rx1, ry1, rx2, ry2 = 0.05, 0.02, 0.45, 0.45
+    rx1, ry1, rx2, ry2 = 0.10, 0.04, 0.37, 0.37
     x, y = int(wx + rx1 * ww), int(wy + ry1 * wh)
     w, h = int((rx2 - rx1) * ww), int((ry2 - ry1) * wh)
     destino = CAPTURAS / f"janela-{int(time.time() * 1000)}.png"
@@ -611,12 +611,12 @@ def ocr_palavras_janela(hwnd, inverter=True):
     for linha in saida.stdout.splitlines():
         partes = linha.rsplit("|", 4)
         if len(partes) == 5:
-            try:  # imagem ampliada 3x no script: divide por 3
+            try:  # imagem ampliada 2x no script: divide por 2
                 palavras.append({"texto": partes[0],
-                                 "x": rx1 + (int(partes[1]) / 3) / ww,
-                                 "y": ry1 + (int(partes[2]) / 3) / wh,
-                                 "w": (int(partes[3]) / 3) / ww,
-                                 "h": (int(partes[4]) / 3) / wh})
+                                 "x": rx1 + (int(partes[1]) / 2) / ww,
+                                 "y": ry1 + (int(partes[2]) / 2) / wh,
+                                 "w": (int(partes[3]) / 2) / ww,
+                                 "h": (int(partes[4]) / 2) / wh})
             except ValueError:
                 continue
     capturas = sorted(CAPTURAS.glob("janela-*.png"), key=lambda q: q.stat().st_mtime)
