@@ -557,13 +557,12 @@ def ocr_regiao_janela(hwnd, regiao_rel):
     x, y = int(wx + x1 * ww), int(wy + y1 * wh)
     w = max(10, int((x2 - x1) * ww))
     h = max(10, int((y2 - y1) * wh))
+    from PIL import ImageGrab, ImageOps
     destino = CAPTURAS / f"leitura-{int(time.time() * 1000)}.png"
-    subprocess.run(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-         str(_script_ps("capturar_regiao.ps1", PS_CAPTURAR)),
-         "-X", str(x), "-Y", str(y), "-W", str(w), "-H", str(h), "-Path", str(destino)],
-        check=True, capture_output=True, text=True, timeout=30,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    imagem = ImageGrab.grab(bbox=(x, y, x + w, y + h),
+                            all_screens=True).convert("RGB")
+    imagem = ImageOps.invert(imagem.resize((imagem.width * 3, imagem.height * 3)))
+    imagem.save(destino)
     saida = subprocess.run(
         ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
          str(_script_ps("ocr_windows.ps1", PS_OCR)), "-Path", str(destino)],
@@ -593,25 +592,31 @@ def nick_do_texto(texto):
 
 
 def ocr_palavras_janela(hwnd, inverter=True):
-    """OCR rápido só do recorte com as abas e o painel esquerdo (nick e
-    gemas), num processo só. Posições normalizadas pela janela inteira."""
+    """Fotografa o recorte com as abas e o painel esquerdo usando o Pillow
+    (sem PowerShell na captura) e lê as palavras com o OCR do Windows.
+    Posições normalizadas pela janela inteira."""
+    from PIL import ImageGrab, ImageOps
     wx, wy, ww, wh = retangulo_janela(hwnd)
     rx1, ry1, rx2, ry2 = 0.10, 0.04, 0.37, 0.37
-    x, y = int(wx + rx1 * ww), int(wy + ry1 * wh)
-    w, h = int((rx2 - rx1) * ww), int((ry2 - ry1) * wh)
+    caixa = (int(wx + rx1 * ww), int(wy + ry1 * wh),
+             int(wx + rx2 * ww), int(wy + ry2 * wh))
+    imagem = ImageGrab.grab(bbox=caixa, all_screens=True).convert("RGB")
+    imagem = imagem.resize((imagem.width * 2, imagem.height * 2))
+    if inverter:
+        imagem = ImageOps.invert(imagem)
     destino = CAPTURAS / f"janela-{int(time.time() * 1000)}.png"
+    imagem.save(destino)
     saida = subprocess.run(
         ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-         str(_script_ps("ler_palavras.ps1", PS_LER_PALAVRAS)),
-         "-X", str(x), "-Y", str(y), "-W", str(w), "-H", str(h),
-         "-Path", str(destino), "-Inverter", "1" if inverter else "0"],
+         str(_script_ps("ocr_palavras.ps1", PS_OCR_PALAVRAS)),
+         "-Path", str(destino)],
         check=True, capture_output=True, text=True, timeout=60,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     palavras = []
     for linha in saida.stdout.splitlines():
         partes = linha.rsplit("|", 4)
         if len(partes) == 5:
-            try:  # imagem ampliada 2x no script: divide por 2
+            try:  # imagem ampliada 2x: divide por 2
                 palavras.append({"texto": partes[0],
                                  "x": rx1 + (int(partes[1]) / 2) / ww,
                                  "y": ry1 + (int(partes[2]) / 2) / wh,
