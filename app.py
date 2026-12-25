@@ -956,9 +956,9 @@ def loop_leitor():
 
 
 # ------------------------------------------------------------------ janela do programa
-AZUL, AZUL2 = "#4256c9", "#4b5fd9"
-TERRA, FUNDO, PAINEL, PAINEL2 = "#c97a52", "#241423", "#2b1626", "#45273c"
-ROSA, AMARELO, VERDE, TEXTO, SUAVE = "#ff5da2", "#ffd83d", "#7ee787", "#ffffff", "#e8c9d8"
+AZUL, AZUL2 = "#3347b8", "#3d55cc"
+TERRA, FUNDO, PAINEL, PAINEL2 = "#d98a5f", "#2e3a9e", "#4a2c20", "#5d3a28"
+ROSA, AMARELO, VERDE, TEXTO, SUAVE = "#ff5da2", "#ffd83d", "#7ee787", "#fff6e8", "#f0c9a8"
 
 
 def instalar_atualizacao_zip(tag, url, base=None):
