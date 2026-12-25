@@ -666,6 +666,21 @@ ULTIMAS_PALAVRAS_OCR = []
 ULTIMO_ERRO_OCR = ""
 
 
+def ler_gemas_caixa(hwnd):
+    """Lê só a caixinha do número das gemas, direto no reconhecedor."""
+    wx, wy, ww, wh = retangulo_janela(hwnd)
+    from PIL import ImageGrab
+    import numpy as np
+    caixa = (int(wx + 0.183 * ww), int(wy + 0.252 * wh),
+             int(wx + 0.230 * ww), int(wy + 0.278 * wh))
+    imagem = ImageGrab.grab(bbox=caixa, all_screens=True).convert("RGB")
+    imagem = imagem.resize((imagem.width * 6, imagem.height * 6))
+    resultado, _ = _motor_ocr().text_rec([np.array(imagem)])
+    if resultado:
+        return extrair_numero(resultado[0][0])
+    return None
+
+
 def ler_nick_e_gemas(hwnd):
     """Tenta OCR com cores invertidas e normais, juntando o melhor dos dois."""
     global ULTIMAS_PALAVRAS_OCR, ULTIMO_ERRO_OCR
@@ -814,6 +829,13 @@ def ciclo_automatico(trazer_frente=False):
         time.sleep(2.5)
         try:
             nick_lido, saldo = ler_nick_e_gemas(hwnd)
+            saldo_caixa = None
+            try:
+                saldo_caixa = ler_gemas_caixa(hwnd)
+            except Exception:
+                saldo_caixa = None
+            if saldo_caixa is not None:
+                saldo = saldo_caixa
             try:
                 with open(DATA_DIR / "leitura.log", "a", encoding="utf-8") as log:
                     palavras_log = "; ".join(
