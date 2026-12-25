@@ -566,20 +566,15 @@ def ocr_regiao_janela(hwnd, regiao_rel):
     w = max(10, int((x2 - x1) * ww))
     h = max(10, int((y2 - y1) * wh))
     from PIL import ImageGrab, ImageOps
-    destino = CAPTURAS / f"leitura-{int(time.time() * 1000)}.png"
+    import numpy as np
     imagem = ImageGrab.grab(bbox=(x, y, x + w, y + h),
                             all_screens=True).convert("RGB")
-    imagem = ImageOps.invert(imagem.resize((imagem.width * 3, imagem.height * 3)))
-    imagem.save(destino)
-    saida = subprocess.run(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-         str(_script_ps("ocr_windows.ps1", PS_OCR)), "-Path", str(destino)],
-        check=True, capture_output=True, text=True, timeout=30,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    capturas = sorted(CAPTURAS.glob("leitura-*.png"), key=lambda q: q.stat().st_mtime)
-    for velha in capturas[:-20]:
-        velha.unlink(missing_ok=True)
-    return saida.stdout.strip()
+    imagem = imagem.resize((imagem.width * 4, imagem.height * 4))
+    textos = []
+    for img in (imagem, ImageOps.invert(imagem)):
+        resultado, _ = _motor_ocr()(np.array(img))
+        textos.extend(t for _c, t, _conf in resultado or [])
+    return " ".join(textos)
 
 
 def apertar_ctrl_numero(numero):
@@ -812,7 +807,7 @@ def ciclo_automatico(trazer_frente=False):
         time.sleep(0.8)
         clicar(wx + ABAS_CONTAS[posicao - 1][0] * ww,
                wy + ABAS_CONTAS[posicao - 1][1] * wh)
-        time.sleep(1.6)
+        time.sleep(2.5)
         try:
             nick_lido, saldo = ler_nick_e_gemas(hwnd)
             texto = str(saldo) if saldo is not None else ""
