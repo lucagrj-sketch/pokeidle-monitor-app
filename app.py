@@ -814,6 +814,15 @@ def ciclo_automatico(trazer_frente=False):
         time.sleep(2.5)
         try:
             nick_lido, saldo = ler_nick_e_gemas(hwnd)
+            try:
+                with open(DATA_DIR / "leitura.log", "a", encoding="utf-8") as log:
+                    palavras_log = "; ".join(
+                        f"{q['texto']}@{q['x']:.3f},{q['y']:.3f}"
+                        for q in ULTIMAS_PALAVRAS_OCR)
+                    log.write(f"conta {posicao} nick_lido={nick_lido} "
+                              f"saldo={saldo} palavras: {palavras_log}\n")
+            except Exception:
+                pass
             texto = str(saldo) if saldo is not None else ""
             if saldo is None:  # reserva: região fixa do número das gemas
                 texto = ocr_regiao_janela(hwnd, REGIAO_GEMAS)
