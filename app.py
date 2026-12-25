@@ -652,20 +652,35 @@ def achar_nick_e_gemas(palavras):
 
 
 ULTIMAS_PALAVRAS_OCR = []
+ULTIMO_ERRO_OCR = ""
 
 
 def ler_nick_e_gemas(hwnd):
     """Tenta OCR com cores invertidas e normais, juntando o melhor dos dois."""
-    global ULTIMAS_PALAVRAS_OCR
+    global ULTIMAS_PALAVRAS_OCR, ULTIMO_ERRO_OCR
     melhor = (None, None)
     for inverter in (True, False):
-        palavras = ocr_palavras_janela(hwnd, inverter=inverter)
+        try:
+            palavras = ocr_palavras_janela(hwnd, inverter=inverter)
+        except Exception as exc:
+            ULTIMO_ERRO_OCR = f"{type(exc).__name__}: {exc}"
+            continue
         ULTIMAS_PALAVRAS_OCR = palavras
         nick, saldo = achar_nick_e_gemas(palavras)
         if nick and saldo is not None:
             return nick, saldo
         if nick and melhor[0] is None:
             melhor = (nick, saldo)
+    if melhor[0] is None:
+        try:
+            texto = ocr_regiao_janela(hwnd, REGIAO_NICK)
+            nick = nick_do_texto(texto)
+            if nick:
+                gemas = extrair_numero(ocr_regiao_janela(hwnd, REGIAO_GEMAS))
+                return nick, gemas
+            ULTIMO_ERRO_OCR = ULTIMO_ERRO_OCR or f"região do nick leu: {texto!r}"
+        except Exception as exc:
+            ULTIMO_ERRO_OCR = f"{type(exc).__name__}: {exc}"
     return melhor
 
 
@@ -755,7 +770,8 @@ def ciclo_automatico(trazer_frente=False):
             return ("Não confirmei que você está no PokeIdle dentro do IdleDeck "
                     "(pode estar no Valor Idle). Abre o grupo do PokeIdle, "
                     "entra numa das 4 contas e clica em Ler agora de novo.\n\n"
-                    f"O que eu li na tela: {viu or '(nada)'}")
+                    f"O que eu li na tela: {viu or '(nada)'}\n"
+                    f"Detalhe: {ULTIMO_ERRO_OCR or 'sem erro'}")
     abas = {}
     mapa = cfg.get("mapa_contas") or {}
     vistos = set()
