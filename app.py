@@ -833,7 +833,7 @@ def ciclo_automatico(trazer_frente=False):
                                   f"{type(exc_caixa).__name__}: {exc_caixa}\n")
                 except Exception:
                     pass
-            if saldo_caixa is not None:
+            if saldo_caixa is not None and saldo_caixa <= 10000:
                 saldo = saldo_caixa
             try:
                 with open(DATA_DIR / "leitura.log", "a", encoding="utf-8") as log:
