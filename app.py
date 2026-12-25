@@ -128,6 +128,12 @@ def init_db():
         """)
         # apaga leituras erradas em que o ouro foi lido como gemas
         conn.execute("DELETE FROM leituras WHERE saldo > 10000")
+        if not conn.execute(
+                "SELECT 1 FROM meta WHERE chave='recomeco_2026_12_25'").fetchone():
+            conn.execute("DELETE FROM saques")
+            conn.execute("DELETE FROM transferencias")
+            conn.execute("DELETE FROM pendentes")
+            conn.execute("INSERT INTO meta VALUES ('recomeco_2026_12_25','1')")
         if conn.execute("SELECT COUNT(*) FROM contas").fetchone()[0] == 0:
             conn.executemany(
                 "INSERT INTO contas (nick,nivel,outland,pokemon,vip_ate) VALUES (?,?,?,?,?)",
@@ -495,34 +501,12 @@ def extrair_numero(texto):
 
 
 def avaliar_leitura(nick, saldo, texto_ocr):
-    with db() as conn:
-        atual, ts = saldo_atual(conn, nick)
-        taxa, _ = media_por_dia(conn, nick)
-        motivo = None
-        if saldo is None:
-            motivo = "OCR não achou número"
-        elif saldo > 100000:
-            motivo = "número grande demais, provável erro de OCR"
-        elif atual is not None and saldo < atual - 20:
-            eventos = conn.execute(
-                "SELECT (SELECT COUNT(*) FROM saques WHERE nick=? AND ts>=?) + "
-                "(SELECT COUNT(*) FROM transferencias WHERE de=? AND ts>=?)",
-                (nick, ts, nick, ts)).fetchone()[0]
-            if not eventos:
-                motivo = f"queda de {fmt(atual)} para {fmt(saldo)} sem saque/transferência registrada"
-        elif atual is not None:
-            horas = max(0.1, (agora() - datetime.fromisoformat(ts)).total_seconds() / 3600)
-            ganho_max = (taxa or 100) * (horas / 24) * 3 + 60
-            if saldo - atual > ganho_max:
-                motivo = f"salto de {fmt(atual)} para {fmt(saldo)} maior que o esperado"
-        if motivo:
-            if saldo is not None:
-                conn.execute(
-                    "INSERT INTO pendentes (nick,saldo,ts,motivo,texto_ocr) VALUES (?,?,?,?,?)",
-                    (nick, saldo, iso(agora()), motivo, texto_ocr))
+    """Grava direto, sem pedir confirmação. Quem confere é o Lucas."""
+    if saldo is None:
+        with db() as conn:
             conn.execute("UPDATE contas SET status_leitura=? WHERE nick=?",
-                         (f"leitura pendente: {motivo}", nick))
-            return False
+                         ("não achei o número das gemas", nick))
+        return False
     registrar_leitura(nick, saldo, "leitura automática")
     return True
 
@@ -1102,8 +1086,7 @@ class App(tk.Tk):
         totais = tk.Frame(self.aba_contas, bg=TERRA, padx=10, pady=10)
         totais.pack(fill="x", pady=(8, 6))
         self.refs["totais"] = []
-        for i, rotulo in enumerate(["Saldo nas 4 contas", "Gemas por dia",
-                                    "Em 30 dias", "Já sacado"]):
+        for i, rotulo in enumerate(["Saldo nas 4 contas", "Gemas por dia"]):
             caixa = tk.Frame(totais, bg=PAINEL, padx=14, pady=7)
             caixa.grid(row=0, column=i, sticky="nsew", padx=5)
             totais.columnconfigure(i, weight=1)
@@ -1289,9 +1272,6 @@ class App(tk.Tk):
              f"{usd((total or 0) * USD_POR_GEMA)} com a taxa"
              + (f" · {r['contas_coletadas']}/4 contas coletadas" if r["contas_coletadas"] < 4 else "")),
             (fmt(taxa), f"{usd((taxa or 0) * USD_POR_GEMA)} por dia" if taxa else "juntando dados"),
-            (fmt(round(taxa * 30)) if taxa else "—",
-             usd((taxa or 0) * 30 * USD_POR_GEMA) if taxa else ""),
-            (usd(r["total_sacado"] * USD_POR_GEMA), f"{fmt(r['total_sacado'])} gemas"),
         ]
         for (valor, detalhe), (v, d) in zip(self.refs["totais"], valores):
             valor.config(text=v)
