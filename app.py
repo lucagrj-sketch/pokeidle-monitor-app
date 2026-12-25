@@ -648,8 +648,8 @@ def achar_nick_e_gemas(palavras):
         numero = extrair_numero(palavra["texto"])
         if numero is None:
             continue
-        if (ancora["x"] - 0.03 <= palavra["x"] <= ancora["x"] + 0.085
-                and ancora["y"] + 0.065 <= palavra["y"] <= ancora["y"] + 0.10):
+        if (ancora["x"] - 0.01 <= palavra["x"] <= ancora["x"] + 0.06
+                and ancora["y"] + 0.070 <= palavra["y"] <= ancora["y"] + 0.095):
             candidatos.append((palavra["y"], numero, palavra["texto"]))
     if not candidatos:
         return nick, None
