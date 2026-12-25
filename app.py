@@ -756,10 +756,11 @@ def ciclo_automatico(trazer_frente=False):
     except Exception:
         nick_inicial = None
     if nick_inicial not in nicks_conhecidos():
-        # pode estar em outro jogo do deck (Valor Idle): tenta Ctrl+1 e
-        # confere de novo, sem clicar na barra lateral (fecha os grupos)
-        apertar_ctrl_numero(1)
-        time.sleep(1.2)
+        # pode estar em outro jogo do deck (Valor Idle): clica na linha
+        # "Conta 1" do grupo PokeIdle na barra lateral (longe da setinha
+        # que fecha o grupo) e confere de novo
+        clicar(wx + 0.060 * ww, wy + 0.215 * wh)
+        time.sleep(1.8)
         try:
             nick_inicial, _ = ler_nick_e_gemas(hwnd)
         except Exception:
