@@ -884,7 +884,7 @@ def ciclo_automatico(trazer_frente=False):
 
 def ciclo_leitura(trazer_frente=False):
     cfg = carregar_config()
-    if cfg.get("modo_automatico", True):
+    if True:  # leitura automática sempre; calibração antiga ignorada
         return ciclo_automatico(trazer_frente=trazer_frente)
     contas_cfg = cfg.get("contas", {})
     if not contas_cfg:
