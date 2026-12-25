@@ -279,7 +279,7 @@ def registrar_leitura(nick, saldo, origem):
 
 # ------------------------------------------------------------------ leitor de tela
 PS_CAPTURAR = r"""
-param([int]$X, [int]$Y, [int]$W, [int]$H, [string]$Path)
+param([int]$X, [int]$Y, [int]$W, [int]$H, [string]$Path, [int]$Inverter = 1)
 Add-Type -AssemblyName System.Drawing
 Add-Type @"
 using System;
@@ -295,8 +295,10 @@ $ampliado = New-Object System.Drawing.Bitmap(($W * 3), ($H * 3))
 $g2 = [System.Drawing.Graphics]::FromImage($ampliado)
 $g2.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
 $matriz = New-Object System.Drawing.Imaging.ColorMatrix
-$matriz.Matrix00 = -1; $matriz.Matrix11 = -1; $matriz.Matrix22 = -1
-$matriz.Matrix40 = 1; $matriz.Matrix41 = 1; $matriz.Matrix42 = 1
+if ($Inverter -eq 1) {
+    $matriz.Matrix00 = -1; $matriz.Matrix11 = -1; $matriz.Matrix22 = -1
+    $matriz.Matrix40 = 1; $matriz.Matrix41 = 1; $matriz.Matrix42 = 1
+}
 $atributos = New-Object System.Drawing.Imaging.ImageAttributes
 $atributos.SetColorMatrix($matriz)
 $g2.DrawImage($bmp, (New-Object System.Drawing.Rectangle(0, 0, ($W * 3), ($H * 3))),
@@ -589,11 +591,11 @@ def nick_do_texto(texto):
     return None
 
 
-def ocr_palavras_janela(hwnd):
+def ocr_palavras_janela(hwnd, inverter=True):
     """OCR rápido só do recorte com as abas e o painel esquerdo (nick e
     gemas), num processo só. Posições normalizadas pela janela inteira."""
     wx, wy, ww, wh = retangulo_janela(hwnd)
-    rx1, ry1, rx2, ry2 = 0.10, 0.04, 0.37, 0.37
+    rx1, ry1, rx2, ry2 = 0.05, 0.02, 0.45, 0.45
     x, y = int(wx + rx1 * ww), int(wy + ry1 * wh)
     w, h = int((rx2 - rx1) * ww), int((ry2 - ry1) * wh)
     destino = CAPTURAS / f"janela-{int(time.time() * 1000)}.png"
@@ -601,7 +603,7 @@ def ocr_palavras_janela(hwnd):
         ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
          str(_script_ps("ler_palavras.ps1", PS_LER_PALAVRAS)),
          "-X", str(x), "-Y", str(y), "-W", str(w), "-H", str(h),
-         "-Path", str(destino)],
+         "-Path", str(destino), "-Inverter", "1" if inverter else "0"],
         check=True, capture_output=True, text=True, timeout=60,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     palavras = []
@@ -628,7 +630,7 @@ def achar_nick_e_gemas(palavras):
     nick, ancora = None, None
     for palavra in palavras:
         achado = nick_do_texto(palavra["texto"])
-        if achado and palavra["x"] < 0.35 and palavra["y"] < 0.35:
+        if achado and palavra["x"] < 0.45 and palavra["y"] < 0.40:
             nick, ancora = achado, palavra
             break
     if not ancora:
@@ -645,6 +647,25 @@ def achar_nick_e_gemas(palavras):
         return nick, None
     candidatos.sort()  # ouro em cima, gemas embaixo: vale a linha mais baixa
     return nick, candidatos[-1][1]
+
+
+
+ULTIMAS_PALAVRAS_OCR = []
+
+
+def ler_nick_e_gemas(hwnd):
+    """Tenta OCR com cores invertidas e normais, juntando o melhor dos dois."""
+    global ULTIMAS_PALAVRAS_OCR
+    melhor = (None, None)
+    for inverter in (True, False):
+        palavras = ocr_palavras_janela(hwnd, inverter=inverter)
+        ULTIMAS_PALAVRAS_OCR = palavras
+        nick, saldo = achar_nick_e_gemas(palavras)
+        if nick and saldo is not None:
+            return nick, saldo
+        if nick and melhor[0] is None:
+            melhor = (nick, saldo)
+    return melhor
 
 
 def achar_abas_contas(palavras):
@@ -707,6 +728,7 @@ def ciclo_automatico(trazer_frente=False):
     janela_anterior = ctypes.windll.user32.GetForegroundWindow()
     if trazer_frente or titulo_esperado.lower() in titulo_janela_frente().lower():
         trazer_para_frente(hwnd)
+        time.sleep(0.8)
     else:
         ESTADO["status"] = "aguardando o IdleDeck na frente"
         return "O IdleDeck não estava na frente e você está usando o PC, então não roubei a tela."
@@ -714,7 +736,7 @@ def ciclo_automatico(trazer_frente=False):
     ordem = cfg.get("ordem_contas") or nicks_conhecidos()
     wx, wy, ww, wh = retangulo_janela(hwnd)
     try:
-        nick_inicial, _ = achar_nick_e_gemas(ocr_palavras_janela(hwnd))
+        nick_inicial, _ = ler_nick_e_gemas(hwnd)
     except Exception:
         nick_inicial = None
     if nick_inicial not in nicks_conhecidos():
@@ -723,14 +745,16 @@ def ciclo_automatico(trazer_frente=False):
         apertar_ctrl_numero(1)
         time.sleep(1.2)
         try:
-            nick_inicial, _ = achar_nick_e_gemas(ocr_palavras_janela(hwnd))
+            nick_inicial, _ = ler_nick_e_gemas(hwnd)
         except Exception:
             nick_inicial = None
         if nick_inicial not in nicks_conhecidos():
             ESTADO["status"] = "não confirmei estar no PokeIdle"
+            viu = ", ".join(p["texto"] for p in ULTIMAS_PALAVRAS_OCR[:14])
             return ("Não confirmei que você está no PokeIdle dentro do IdleDeck "
                     "(pode estar no Valor Idle). Abre o grupo do PokeIdle, "
-                    "entra numa das 4 contas e clica em Ler agora de novo.")
+                    "entra numa das 4 contas e clica em Ler agora de novo.\n\n"
+                    f"O que eu li na tela: {viu or '(nada)'}")
     abas = {}
     mapa = cfg.get("mapa_contas") or {}
     vistos = set()
@@ -741,7 +765,7 @@ def ciclo_automatico(trazer_frente=False):
         time.sleep(1.0)
         try:
             palavras = ocr_palavras_janela(hwnd)
-            nick, saldo = achar_nick_e_gemas(palavras)
+            nick, saldo = ler_nick_e_gemas(hwnd)
             if not nick or nick in vistos or (esperado and nick != esperado):
                 # não confirmou a conta certa: reserva clicando na aba Conta N
                 if not abas:
@@ -749,7 +773,7 @@ def ciclo_automatico(trazer_frente=False):
                 aba_x, aba_y = abas.get(posicao, (aba_x, aba_y))
                 clicar(wx + aba_x * ww, wy + aba_y * wh)
                 time.sleep(1.0)
-                nick, saldo = achar_nick_e_gemas(ocr_palavras_janela(hwnd))
+                nick, saldo = ler_nick_e_gemas(hwnd)
             if nick and (nick in vistos or (esperado and nick != esperado)):
                 erros.append(f"conta {posicao}: não confirmei a troca "
                              f"(apareceu {nick}, esperado {esperado or 'outra conta'})")
