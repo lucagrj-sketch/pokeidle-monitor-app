@@ -503,6 +503,8 @@ def extrair_numero(texto):
 
 def avaliar_leitura(nick, saldo, texto_ocr):
     """Grava direto, sem pedir confirmação. Quem confere é o Lucas."""
+    if saldo is not None and saldo > 10000:
+        saldo = 0  # número grande é ouro, nunca gemas
     if saldo is None:
         with db() as conn:
             conn.execute("UPDATE contas SET status_leitura=? WHERE nick=?",
