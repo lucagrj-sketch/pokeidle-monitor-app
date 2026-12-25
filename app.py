@@ -389,7 +389,13 @@ def achar_janela_idledeck(titulo_esperado="IdleDeck"):
         return True
 
     user32.EnumWindows(tipo_callback(callback), 0)
-    return achados[0] if achados else None
+    if not achados:
+        return None
+    # a janela principal é a maior; overlays/toasts também têm o título
+    def area(hwnd):
+        _, _, w, h = retangulo_janela(hwnd)
+        return w * h
+    return max(achados, key=area)
 
 
 def trazer_para_frente(hwnd):
@@ -591,10 +597,14 @@ def nick_do_texto(texto):
     return None
 
 
+_MOTOR_OCR = None
+
+
 def ocr_palavras_janela(hwnd, inverter=True):
-    """Fotografa o recorte com as abas e o painel esquerdo usando o Pillow
-    (sem PowerShell na captura) e lê as palavras com o OCR do Windows.
-    Posições normalizadas pela janela inteira."""
+    """Fotografa o recorte com as abas e o painel esquerdo e lê as palavras
+    com o OCR embutido no programa (RapidOCR). Posições normalizadas pela
+    janela inteira."""
+    global _MOTOR_OCR
     from PIL import ImageGrab, ImageOps
     wx, wy, ww, wh = retangulo_janela(hwnd)
     rx1, ry1, rx2, ry2 = 0.10, 0.04, 0.37, 0.37
@@ -606,24 +616,19 @@ def ocr_palavras_janela(hwnd, inverter=True):
         imagem = ImageOps.invert(imagem)
     destino = CAPTURAS / f"janela-{int(time.time() * 1000)}.png"
     imagem.save(destino)
-    saida = subprocess.run(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-         str(_script_ps("ocr_palavras.ps1", PS_OCR_PALAVRAS)),
-         "-Path", str(destino)],
-        check=True, capture_output=True, text=True, timeout=60,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if _MOTOR_OCR is None:
+        from rapidocr_onnxruntime import RapidOCR
+        _MOTOR_OCR = RapidOCR()
+    resultado, _ = _MOTOR_OCR(str(destino))
     palavras = []
-    for linha in saida.stdout.splitlines():
-        partes = linha.rsplit("|", 4)
-        if len(partes) == 5:
-            try:  # imagem ampliada 2x: divide por 2
-                palavras.append({"texto": partes[0],
-                                 "x": rx1 + (int(partes[1]) / 2) / ww,
-                                 "y": ry1 + (int(partes[2]) / 2) / wh,
-                                 "w": (int(partes[3]) / 2) / ww,
-                                 "h": (int(partes[4]) / 2) / wh})
-            except ValueError:
-                continue
+    for caixa_texto, texto, _confianca in resultado or []:
+        xs = [ponto[0] for ponto in caixa_texto]
+        ys = [ponto[1] for ponto in caixa_texto]
+        palavras.append({"texto": texto,
+                         "x": rx1 + (min(xs) / 2) / ww,
+                         "y": ry1 + (min(ys) / 2) / wh,
+                         "w": ((max(xs) - min(xs)) / 2) / ww,
+                         "h": ((max(ys) - min(ys)) / 2) / wh})
     capturas = sorted(CAPTURAS.glob("janela-*.png"), key=lambda q: q.stat().st_mtime)
     for velha in capturas[:-10]:
         velha.unlink(missing_ok=True)
@@ -647,7 +652,7 @@ def achar_nick_e_gemas(palavras):
         if numero is None:
             continue
         if (ancora["x"] - 0.03 <= palavra["x"] <= ancora["x"] + 0.085
-                and ancora["y"] + 0.03 <= palavra["y"] <= ancora["y"] + 0.18):
+                and ancora["y"] + 0.03 <= palavra["y"] <= ancora["y"] + 0.10):
             candidatos.append((palavra["y"], numero, palavra["texto"]))
     if not candidatos:
         return nick, None
@@ -757,6 +762,11 @@ def ciclo_automatico(trazer_frente=False):
     ordem = cfg.get("ordem_contas") or nicks_conhecidos()
     wx, wy, ww, wh = retangulo_janela(hwnd)
     try:
+        with open(DATA_DIR / "leitura.log", "a", encoding="utf-8") as log:
+            log.write(f"{iso(agora())} janela={wx},{wy} {ww}x{wh}\n")
+    except Exception:
+        pass
+    try:
         nick_inicial, _ = ler_nick_e_gemas(hwnd)
     except Exception:
         nick_inicial = None
@@ -777,7 +787,7 @@ def ciclo_automatico(trazer_frente=False):
                     "(pode estar no Valor Idle). Abre o grupo do PokeIdle, "
                     "entra numa das 4 contas e clica em Ler agora de novo.\n\n"
                     f"O que eu li na tela: {viu or '(nada)'}\n"
-                    f"Detalhe: {ULTIMO_ERRO_OCR or 'sem erro'}")
+                    f"Detalhe: {ULTIMO_ERRO_OCR or 'sem erro'} · janela {ww}x{wh}")
     abas = {}
     mapa = cfg.get("mapa_contas") or {}
     vistos = set()
