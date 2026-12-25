@@ -832,8 +832,14 @@ def ciclo_automatico(trazer_frente=False):
             saldo_caixa = None
             try:
                 saldo_caixa = ler_gemas_caixa(hwnd)
-            except Exception:
+            except Exception as exc_caixa:
                 saldo_caixa = None
+                try:
+                    with open(DATA_DIR / "leitura.log", "a", encoding="utf-8") as log:
+                        log.write(f"caixa conta {posicao} erro: "
+                                  f"{type(exc_caixa).__name__}: {exc_caixa}\n")
+                except Exception:
+                    pass
             if saldo_caixa is not None:
                 saldo = saldo_caixa
             try:
@@ -841,7 +847,7 @@ def ciclo_automatico(trazer_frente=False):
                     palavras_log = "; ".join(
                         f"{q['texto']}@{q['x']:.3f},{q['y']:.3f}"
                         for q in ULTIMAS_PALAVRAS_OCR)
-                    log.write(f"conta {posicao} nick_lido={nick_lido} "
+                    log.write(f"conta {posicao} janela={wx},{wy},{ww}x{wh} nick_lido={nick_lido} "
                               f"saldo={saldo} palavras: {palavras_log}\n")
             except Exception:
                 pass
