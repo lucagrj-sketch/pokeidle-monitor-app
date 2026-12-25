@@ -800,18 +800,16 @@ def ciclo_automatico(trazer_frente=False):
     for posicao in range(1, 5):
         aba_x, aba_y = abas.get(posicao, ABAS_CONTAS[posicao - 1])
         esperado = mapa.get(str(posicao))
-        apertar_ctrl_numero(posicao)  # atalho do IdleDeck: troca sem depender de clique
-        time.sleep(1.0)
+        # troca clicando na linha da conta na barra lateral do grupo
+        clicar(wx + 0.060 * ww, wy + (0.215 + (posicao - 1) * 0.040) * wh)
+        time.sleep(1.6)
         try:
             palavras = ocr_palavras_janela(hwnd)
             nick, saldo = ler_nick_e_gemas(hwnd)
             if not nick or nick in vistos or (esperado and nick != esperado):
-                # não confirmou a conta certa: reserva clicando na aba Conta N
-                if not abas:
-                    abas = achar_abas_contas(palavras)
-                aba_x, aba_y = abas.get(posicao, (aba_x, aba_y))
-                clicar(wx + aba_x * ww, wy + aba_y * wh)
-                time.sleep(1.0)
+                # não confirmou: clica de novo na linha da conta e relê
+                clicar(wx + 0.060 * ww, wy + (0.215 + (posicao - 1) * 0.040) * wh)
+                time.sleep(1.6)
                 nick, saldo = ler_nick_e_gemas(hwnd)
             if nick and (nick in vistos or (esperado and nick != esperado)):
                 erros.append(f"conta {posicao}: não confirmei a troca "
