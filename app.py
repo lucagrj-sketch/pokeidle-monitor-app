@@ -1906,10 +1906,50 @@ def interpretar_comando(texto):
     return None
 
 
+class Ponte:
+    def dados(self):
+        r = resumo()
+        total = r["total_saldo"] or 0
+        taxa = r["total_taxa_dia"]
+        return {
+            "sub": "Suas 4 contas · leitura diária às " + carregar_config().get("horario_leitura", "03:30"),
+            "totais": [
+                ["Saldo nas 4 contas", f"💎 {fmt(total)}", 0, f"{usd(total * USD_POR_GEMA)} com a taxa"],
+                ["Gemas por dia", fmt(taxa) if taxa else "—", 1, "juntando dados" if not taxa else f"{usd(taxa * USD_POR_GEMA)} por dia"],
+                ["Já sacado", usd(r["total_sacado"] * USD_POR_GEMA), 1, f"{fmt(r['total_sacado'])} gemas"],
+            ],
+            "contas": [{
+                "nick": c["nick"], "saldo": fmt(c["saldo"] or 0),
+                "nivel": fmt(c["nivel"]), "outland": c["outland"],
+                "por_dia": fmt(c["taxa_dia"]) if c["taxa_dia"] else "—",
+                "detalhe": f"Faltam {fmt(c['faltam'] or 0)} para sacar · {c['pokemon'] or ''}",
+                "pct": min(100, (c["saldo"] or 0) / 10),
+            } for c in r["contas"]],
+        }
+
+    def ler_agora(self):
+        threading.Thread(target=ciclo_leitura, daemon=True).start()
+        return True
+
+    def voz(self):
+        return True
+
+    def atualizar(self):
+        return True
+
+
 def main():
     init_db()
     threading.Thread(target=loop_leitor, daemon=True).start()
-    App().mainloop()
+    try:
+        import webview
+        base = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+        webview.create_window("PokeIdle Monitor — Painel de gemas",
+                              str(base / "painel.html"), js_api=Ponte(),
+                              width=1180, height=860)
+        webview.start()
+    except Exception:
+        App().mainloop()
 
 
 if __name__ == "__main__":
