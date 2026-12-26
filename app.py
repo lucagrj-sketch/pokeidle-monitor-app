@@ -1963,6 +1963,32 @@ class Ponte:
         return True
 
     def atualizar(self):
+        def tarefa():
+            try:
+                pedido = urllib.request.Request(
+                    "https://api.github.com/repos/lucagrj-sketch/pokeidle-monitor-app/releases/latest",
+                    headers={"Accept": "application/vnd.github+json",
+                             "User-Agent": "PokeIdleMonitor"})
+                with urllib.request.urlopen(pedido, timeout=20) as resposta:
+                    release = json.load(resposta)
+                asset = next((a for a in release.get("assets", [])
+                              if a["name"] == "PokeIdleMonitor.zip"), None)
+                if not asset:
+                    return
+                exe_novo = instalar_atualizacao_zip(
+                    release["tag_name"], asset["browser_download_url"])
+                cfg = carregar_config()
+                cfg["versao_instalada"] = release["tag_name"]
+                salvar_config(cfg)
+                bat = DATA_DIR / "abrir-nova-versao.bat"
+                bat.write_text("@echo off\r\ntimeout /t 2 /nobreak >nul\r\n"
+                               f'start "" "{exe_novo}"\r\n', encoding="utf-8")
+                subprocess.Popen(["cmd", "/c", str(bat)],
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                os._exit(0)
+            except Exception:
+                pass
+        threading.Thread(target=tarefa, daemon=True).start()
         return True
 
 
