@@ -1018,7 +1018,7 @@ class App(tk.Tk):
         gema.create_polygon(26, 4, 46, 20, 26, 48, 6, 20, fill=ROSA, outline="#2b1626", width=3)
         gema.create_polygon(26, 4, 36, 20, 26, 48, 16, 20, fill="#ff8fbc", outline="")
         tk.Label(cab, text="Painel de gemas", bg=AZUL, fg=TEXTO,
-                 font=("Consolas", 25, "bold")).place(x=82, y=5)
+                 font=("Segoe UI", 25, "bold")).place(x=82, y=5)
         self.lbl_sub = tk.Label(cab, text="", bg=AZUL, fg=SUAVE, font=("Segoe UI", 11))
         self.lbl_sub.place(x=84, y=42)
 
@@ -1103,7 +1103,7 @@ class App(tk.Tk):
             fora.grid(row=i // 2, column=i % 2, sticky="nsew", padx=5, pady=5)
             grade.columnconfigure(i % 2, weight=1)
             titulo = tk.Label(fora, text=nick, bg=TERRA, fg=TEXTO,
-                              font=("Consolas", 16, "bold"))
+                              font=("Segoe UI", 16, "bold"))
             titulo.pack(anchor="w")
             dentro = tk.Frame(fora, bg=PAINEL, padx=16, pady=10)
             dentro.pack(fill="both", expand=True)
@@ -1121,7 +1121,7 @@ class App(tk.Tk):
         graf = tk.Frame(self.aba_contas, bg=TERRA, padx=10, pady=8)
         graf.pack(fill="both", expand=True, pady=(5, 0))
         tk.Label(graf, text="Gemas acumuladas, por data", bg=TERRA, fg=TEXTO,
-                 font=("Consolas", 14, "bold")).pack(anchor="w")
+                 font=("Segoe UI", 14, "bold")).pack(anchor="w")
         self.canvas_grafico = tk.Canvas(graf, bg=PAINEL, height=105, highlightthickness=0)
         self.canvas_grafico.pack(fill="both", expand=True)
 
@@ -1138,7 +1138,7 @@ class App(tk.Tk):
         fora = tk.Frame(self.aba_registrar, bg=TERRA, padx=10, pady=10)
         fora.pack(fill="x", pady=(12, 0))
         tk.Label(fora, text="Corrigir saldo na mão", bg=TERRA, fg=TEXTO,
-                 font=("Consolas", 15, "bold")).pack(anchor="w")
+                 font=("Segoe UI", 15, "bold")).pack(anchor="w")
         dentro = tk.Frame(fora, bg=PAINEL, padx=14, pady=12)
         dentro.pack(fill="x")
         tk.Label(dentro, text="Se a leitura automática errar ou você quiser adiantar o saldo atual.",
@@ -1157,7 +1157,7 @@ class App(tk.Tk):
             fora = tk.Frame(self.aba_registrar, bg=TERRA, padx=10, pady=10)
             fora.pack(fill="x", pady=(12, 0))
             tk.Label(fora, text=titulo, bg=TERRA, fg=TEXTO,
-                     font=("Consolas", 15, "bold")).pack(anchor="w")
+                     font=("Segoe UI", 15, "bold")).pack(anchor="w")
             dentro = tk.Frame(fora, bg=PAINEL, padx=14, pady=12)
             dentro.pack(fill="x")
             tk.Label(dentro, text=ajuda, bg=PAINEL, fg=SUAVE,
@@ -1206,7 +1206,7 @@ class App(tk.Tk):
             self.aba_historico.columnconfigure(i, weight=1)
             self.aba_historico.rowconfigure(0, weight=1)
             tk.Label(fora, text=titulo, bg=TERRA, fg=TEXTO,
-                     font=("Consolas", 13, "bold")).pack(anchor="w")
+                     font=("Segoe UI", 13, "bold")).pack(anchor="w")
             tabela = ttk.Treeview(fora, columns=colunas, show="headings", height=18)
             for coluna in colunas:
                 tabela.heading(coluna, text=coluna)
