@@ -846,6 +846,20 @@ def ciclo_automatico(trazer_frente=False):
             if not nick:
                 erros.append(f"conta {posicao}: não reconheci a conta")
                 continue
+            try:
+                textos = [str(w.get("texto", "")) for w in palavras]
+                junto = " ".join(textos)
+                m_nv = re.search(r"Nv\s*([0-9][0-9.]*)", junto)
+                m_out = re.search(r"Outland\s*([0-9])", junto, re.I)
+                with db() as conn:
+                    if m_nv:
+                        conn.execute("UPDATE contas SET nivel=? WHERE nick=?",
+                                     (extrair_numero(m_nv.group(1)), nick))
+                    if m_out:
+                        conn.execute("UPDATE contas SET outland=? WHERE nick=?",
+                                     (int(m_out.group(1)), nick))
+            except Exception:
+                pass
             if avaliar_leitura(nick, saldo, texto):
                 lidas += 1
                 detalhes.append(f"{nick}: {fmt(saldo)}")
