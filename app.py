@@ -956,8 +956,8 @@ def loop_leitor():
 
 
 # ------------------------------------------------------------------ janela do programa
-AZUL, AZUL2 = "#3347b8", "#3d55cc"
-TERRA, FUNDO, PAINEL, PAINEL2 = "#d98a5f", "#2e3a9e", "#4a2c20", "#5d3a28"
+AZUL, AZUL2 = "#4256c9", "#4b5fd9"
+TERRA, FUNDO, PAINEL, PAINEL2 = "#c97a52", "#3b4cc0", "#3a241c", "#4a2f22"
 ROSA, AMARELO, VERDE, TEXTO, SUAVE = "#ff5da2", "#ffd83d", "#7ee787", "#fff6e8", "#f0c9a8"
 
 
@@ -1077,11 +1077,11 @@ class App(tk.Tk):
                          padx=14, pady=7, cursor="hand2", borderwidth=0)
 
     def _montar_contas(self):
-        totais = tk.Frame(self.aba_contas, bg=TERRA, padx=10, pady=10)
+        totais = tk.Frame(self.aba_contas, bg=TERRA, padx=14, pady=12)
         totais.pack(fill="x", pady=(8, 6))
         self.refs["totais"] = []
         for i, rotulo in enumerate(["Saldo nas 4 contas", "Gemas por dia", "Já sacado"]):
-            caixa = tk.Frame(totais, bg=PAINEL, padx=14, pady=7)
+            caixa = tk.Frame(totais, bg=PAINEL, padx=16, pady=10)
             caixa.grid(row=0, column=i, sticky="nsew", padx=5)
             totais.columnconfigure(i, weight=1)
             tk.Label(caixa, text=rotulo, bg=PAINEL, fg=SUAVE,
@@ -1099,13 +1099,13 @@ class App(tk.Tk):
         with db() as conn:
             nicks = [r[0] for r in conn.execute("SELECT nick FROM contas ORDER BY rowid")]
         for i, nick in enumerate(nicks):
-            fora = tk.Frame(grade, bg=TERRA, padx=8, pady=6)
+            fora = tk.Frame(grade, bg=TERRA, padx=12, pady=10)
             fora.grid(row=i // 2, column=i % 2, sticky="nsew", padx=5, pady=5)
             grade.columnconfigure(i % 2, weight=1)
             titulo = tk.Label(fora, text=nick, bg=TERRA, fg=TEXTO,
                               font=("Consolas", 16, "bold"))
             titulo.pack(anchor="w")
-            dentro = tk.Frame(fora, bg=PAINEL, padx=14, pady=7)
+            dentro = tk.Frame(fora, bg=PAINEL, padx=16, pady=10)
             dentro.pack(fill="both", expand=True)
             saldo = tk.Label(dentro, text="◆ —", bg=PAINEL, fg=TEXTO,
                              font=("Segoe UI", 24, "bold"))
