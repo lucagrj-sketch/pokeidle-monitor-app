@@ -1107,7 +1107,7 @@ class App(tk.Tk):
             titulo.pack(anchor="w")
             dentro = tk.Frame(fora, bg=PAINEL, padx=16, pady=10)
             dentro.pack(fill="both", expand=True)
-            saldo = tk.Label(dentro, text="◆ —", bg=PAINEL, fg=TEXTO,
+            saldo = tk.Label(dentro, text="💎 —", bg=PAINEL, fg=TEXTO,
                              font=("Segoe UI", 24, "bold"))
             saldo.pack(anchor="w")
             info = tk.Label(dentro, text="", bg=PAINEL, fg=SUAVE,
@@ -1277,7 +1277,7 @@ class App(tk.Tk):
             refs["titulo"].config(
                 text=f"{conta['nick']}   ·   Conta {i + 1}"
                      + ("   ·   calibrada" if conta["calibrada"] else ""))
-            refs["saldo"].config(text=f"◆ {fmt(conta['saldo'])}")
+            refs["saldo"].config(text=f"💎 {fmt(conta['saldo'])}")
             if conta["saldo"] is None:
                 falta = "aguardando primeira coleta"
             elif conta["faltam"] == 0:
