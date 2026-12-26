@@ -17,13 +17,13 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar PyInstaller e Pillow
-        run: pip install pyinstaller pillow rapidocr-onnxruntime
+        run: pip install pyinstaller pillow rapidocr-onnxruntime pywebview
       - name: Gerar ícone
         run: python make_icon.py
       - name: Gerar PokeIdleMonitor (pasta, sem arquivo único)
         run: >
           pyinstaller --onedir --windowed --name PokeIdleMonitor --collect-all rapidocr_onnxruntime --collect-all onnxruntime
-          --icon icon.ico app.py
+          --icon icon.ico --add-data "painel.html;." app.py
       - name: Zipar o programa
         shell: pwsh
         run: Compress-Archive -Path dist/PokeIdleMonitor -DestinationPath PokeIdleMonitor.zip
