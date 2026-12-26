@@ -1997,12 +1997,24 @@ def main():
     threading.Thread(target=loop_leitor, daemon=True).start()
     try:
         import webview
-        base = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+        candidatos = [Path(getattr(sys, "_MEIPASS", Path(__file__).parent)),
+                      Path(sys.executable).parent,
+                      Path(sys.executable).parent / "_internal",
+                      Path(__file__).parent]
+        painel = next((c / "painel.html" for c in candidatos
+                       if (c / "painel.html").exists()), None)
+        if painel is None:
+            raise FileNotFoundError("painel.html não encontrado")
         webview.create_window("PokeIdle Monitor — Painel de gemas",
-                              str(base / "painel.html"), js_api=Ponte(),
+                              str(painel), js_api=Ponte(),
                               width=1180, height=860)
         webview.start()
-    except Exception:
+    except Exception as exc:
+        try:
+            with open(DATA_DIR / "tela.log", "a", encoding="utf-8") as log:
+                log.write(f"{type(exc).__name__}: {exc}\n")
+        except Exception:
+            pass
         App().mainloop()
 
 
