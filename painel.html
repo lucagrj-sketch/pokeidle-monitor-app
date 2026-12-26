@@ -16,20 +16,32 @@ button.verde{background:#22a35a}button.azul{background:#1f7a8c}
 .mini div{background:#4a2f22;border-radius:8px;padding:6px 10px;font-size:13px}
 .barra{height:8px;background:#241423;border-radius:99px;overflow:hidden;margin-top:10px}
 .barra i{display:block;height:100%;background:#7ee787;border-radius:99px}
-small{opacity:.85}
+small{opacity:.85}select,input{border:0;border-radius:8px;padding:9px;margin:4px;background:#4a2f22;color:#fff6e8}
 </style></head><body>
 <h1>💎 Painel de gemas</h1><p class="sub" id="sub">Suas 4 contas</p>
 <div class="bar"><button onclick="ler()">Ler agora</button>
 <button class="verde" onclick="voz()">🎤 Falar comando</button>
 <button class="azul" onclick="atualizar()">Atualizar programa</button></div>
 <div class="totais" id="totais"></div><div class="grade" id="grade"></div>
+<div class="grade" style="margin-top:14px">
+<div class="card"><div class="nome">Registrar saque</div><div class="miolo">
+<select id="saque-conta"></select> <input id="saque-gemas" type="number" placeholder="Gemas sacadas">
+<button onclick="saque()">Salvar saque</button></div></div>
+<div class="card"><div class="nome">Transferir entre contas</div><div class="miolo">
+<select id="tr-de"></select> → <select id="tr-para"></select>
+<input id="tr-saiu" type="number" placeholder="Saiu"> <input id="tr-chegou" type="number" placeholder="Chegou">
+<button onclick="transferencia()">Salvar transferência</button></div></div></div>
 <script>
 async function carregar(){const d=await window.pywebview.api.dados();
 document.getElementById('sub').textContent=d.sub;
 document.getElementById('totais').innerHTML=d.totais.map(t=>`<div class="card"><div class="miolo"><div class="rotulo">${t[0]}</div><div class="num ${t[2]?'amarelo':''}">${t[1]}</div><small>${t[3]}</small></div></div>`).join('');
+const ops=d.contas.map(c=>`<option>${c.nick}</option>`).join('');
+['saque-conta','tr-de','tr-para'].forEach(id=>{const el=document.getElementById(id);if(!el.options.length)el.innerHTML=ops});
 document.getElementById('grade').innerHTML=d.contas.map((c,i)=>`<div class="card"><div class="nome">${c.nick}<span class="badge">Conta ${i+1}</span></div><div class="miolo"><div class="num">💎 ${c.saldo}</div><div class="mini"><div>Nível<br><b>${c.nivel}</b></div><div>Outland<br><b>${c.outland}</b></div><div>Por dia<br><b>${c.por_dia}</b></div></div><small>${c.detalhe}</small><div class="barra"><i style="width:${c.pct}%"></i></div></div></div>`).join('');}
 async function ler(){await window.pywebview.api.ler_agora();setTimeout(carregar,8000)}
 async function voz(){await window.pywebview.api.voz()}
 async function atualizar(){await window.pywebview.api.atualizar()}
+async function saque(){await window.pywebview.api.registrar_saque(document.getElementById('saque-conta').value,document.getElementById('saque-gemas').value);carregar()}
+async function transferencia(){await window.pywebview.api.registrar_transferencia(document.getElementById('tr-de').value,document.getElementById('tr-para').value,document.getElementById('tr-saiu').value,document.getElementById('tr-chegou').value);carregar()}
 window.addEventListener('pywebviewready',carregar);setInterval(carregar,30000);
 </script></body></html>

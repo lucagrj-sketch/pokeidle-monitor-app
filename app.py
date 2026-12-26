@@ -1945,6 +1945,20 @@ class Ponte:
         threading.Thread(target=ciclo_leitura, daemon=True).start()
         return True
 
+    def registrar_saque(self, nick, gemas):
+        with db() as conn:
+            conn.execute("INSERT INTO saques (data,ts,nick,gemas) VALUES (?,?,?,?)",
+                         (agora().date().isoformat(), iso(agora()), nick, int(gemas)))
+        return True
+
+    def registrar_transferencia(self, de, para, saiu, chegou):
+        with db() as conn:
+            conn.execute("INSERT INTO transferencias (data,ts,de,para,saiu,chegou) "
+                         "VALUES (?,?,?,?,?,?)",
+                         (agora().date().isoformat(), iso(agora()), de, para,
+                          int(saiu), int(chegou)))
+        return True
+
     def voz(self):
         return True
 
